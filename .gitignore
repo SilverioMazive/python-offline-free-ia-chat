@@ -1,0 +1,16 @@
+# Ignorar o ambiente virtual
+venv/
+
+# Ignorar o modelo pesado (1GB+)
+*.gguf
+
+# Ignorar os logs de execução
+*.log
+nohup.out
+
+# Ignorar arquivos temporários do Python
+__pycache__/
+*.pyc
+
+# Ignorar arquivos de backup (se você criou zips para baixar)
+*.zip
