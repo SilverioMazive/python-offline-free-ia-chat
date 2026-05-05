@@ -37,6 +37,12 @@ pip install llama-cpp-python flask huggingface_hub
 wget https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf
 ```
 
+Se quiser um modelo superior como o 3B use o link e altere o nome do modelo em main.py e playground.py de MODEL_PATH = "./qwen2.5-1.5b-instruct-q4_k_m.gguf" para MODEL_PATH = "./qwen2.5-3b-instruct-q4_k_m.gguf"
+
+```bash
+wget https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf
+```
+
 ## Como Executar e Gerir
 
 ### Iniciar o Servidor
