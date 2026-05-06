@@ -9,15 +9,51 @@ Transformar uma VPS comum em um endpoint de inteligência artificial generativa.
 - Modelo Base: Qwen 2.5 1.5B Instruct (Quantização Q4_K_M)
 - Engine de Inferência: llama-cpp-python
 - Framework Web: Flask
-- Infraestrutura: Recomendado Ubuntu 22.04+ com 4GB RAM
+- Infraestrutura: Recomendado Ubuntu 22.04+ com 4GB RAM e Docker
 
 ## Estrutura do Projeto
 - `main.py`: Servidor de produção (API Dinâmica).
 - `playground.py`: Script de teste local para treinamento e experimentação.
 - `requirements.txt`: Lista de dependências necessárias.
-- `qwen2.5-1.5b-instruct-q4_k_m.gguf`: Arquivo do modelo (deve ser baixado separadamente).
+- `Dockerfile`: Configuração para deploy isolado e resiliente.
+- `qwen2.5-1.5b-instruct-q4_k_m.gguf`: Arquivo do modelo.
 
-## Instalação e Configuração
+---
+
+## Opção 1: Deploy com Docker (Recomendado)
+
+Esta é a opção mais segura e estável para produção, pois garante que o servidor reinicie automaticamente em caso de falhas ou reinicialização da VPS.
+
+### 1. Instalar Docker (caso não tenha)
+```bash
+sudo apt update && sudo apt install docker.io -y
+sudo systemctl start docker
+sudo systemctl enable docker
+```
+
+### 2. Construir a Imagem (Tudo empacotado)
+Certifique-se de que o modelo `.gguf` está na raiz do projeto antes de rodar:
+```bash
+docker build -t ai-server-completo .
+```
+
+### 3. Executar o Container
+```bash
+docker run -d \
+  --name meu-bot-ai \
+  -p 9132:9132 \
+  --restart always \
+  ai-server-completo
+```
+
+### 4. Gestão do Container
+- **Ver logs:** `docker logs -f meu-bot-ai`
+- **Parar:** `docker stop meu-bot-ai`
+- **Reiniciar:** `docker restart meu-bot-ai`
+
+---
+
+## Opção 2: Instalação Manual (Desenvolvimento)
 
 ### 1. Preparar o Servidor
 ```bash
@@ -29,7 +65,7 @@ python3 -m venv venv
 source venv/bin/activate
 
 pip install --upgrade pip
-pip install llama-cpp-python flask huggingface_hub
+pip install llama-cpp-python flask
 ```
 
 ### 2. Download do Modelo
@@ -37,44 +73,22 @@ pip install llama-cpp-python flask huggingface_hub
 wget https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf
 ```
 
-Se quiser um modelo superior como o 3B use o link e altere o nome do modelo em main.py e playground.py de MODEL_PATH = "./qwen2.5-1.5b-instruct-q4_k_m.gguf" para MODEL_PATH = "./qwen2.5-3b-instruct-q4_k_m.gguf"
-
-```bash
-wget https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf
-```
-
-## Como Executar e Gerir
-
-### Iniciar o Servidor
-Para rodar em segundo plano e manter o serviço ativo após fechar o terminal:
+### 3. Executar Manualmente
 ```bash
 nohup python3 main.py > main.log 2>&1 &
 ```
 
-### Parar e Reiniciar
-Caso precise atualizar o código ou interromper o serviço:
-```bash
-# Para parar o servidor
-pkill -f main.py
-
-# Para reiniciar (limpando o log anterior)
-pkill -f main.py && > main.log && nohup python3 main.py > main.log 2>&1 &
-```
-
-### Monitorar Logs em Tempo Real
-```bash
-tail -f main.log
-```
+---
 
 ## Exemplo de Uso (API Curl)
 
-O endpoint principal é `POST /v1/processar`. Abaixo, um exemplo de extração de dados estatísticos de uma turma escolar:
+O endpoint principal é `POST /v1/processar`.
 
 ```bash
-curl -X POST http://SEU_IP:9132/v1/processar \
+curl -X POST http://localhost:9132/v1/processar \
      -H "Content-Type: application/json" \
      -d '{
-       "instrucao": "Analise a lista de alunos e retorne um JSON estrito com os campos: {alunos: [], total_alunos: , sexo_masculino_percentagem: }. Calcule a percentagem com base no total.",
+       "instrucao": "Analise a lista de alunos e retorne um JSON estrito com os campos: {alunos: [], total_alunos: , sexo_masculino_percentagem: }.",
        "entrada": "Na turma C temos o João, a Maria, o Ricardo, o Paulo e a Ana.",
        "temperatura": 0.1
      }'
@@ -84,11 +98,7 @@ curl -X POST http://SEU_IP:9132/v1/processar \
 O servidor retornará o resultado processado e as métricas de performance da VPS:
 ```json
 {
-  "resposta": {
-    "alunos": ["João", "Maria", "Ricardo", "Paulo", "Ana"],
-    "total_alunos": 5,
-    "sexo_masculino_percentagem": "60%"
-  },
+  "resposta": "Conteúdo gerado pela IA",
   "stats": {
     "modelo": "Qwen-2.5-1.5B",
     "tempo": "1.45s",
@@ -98,5 +108,6 @@ O servidor retornará o resultado processado e as métricas de performance da VP
 ```
 
 ## Segurança
-- O arquivo `.gitignore` está configurado para não subir ficheiros pesados (`.gguf`) ou ambientes locais (`venv/`).
-- Porta customizada (**9132**) para evitar ataques automatizados em portas padrão.
+- **Isolamento:** O uso de Docker impede que dependências do sistema interfiram na aplicação.
+- **Auto-Restart:** Configurado para manter o serviço 24/7.
+- **Porta Customizada:** Porta **9132** para evitar varreduras padrão.
